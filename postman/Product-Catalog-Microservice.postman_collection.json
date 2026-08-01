@@ -1,0 +1,179 @@
+{
+  "info": {
+    "name": "Product Catalog Microservice",
+    "description": "Event-Driven Product Catalog Microservice — Postman Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "producer_url",
+      "value": "http://localhost:3001"
+    },
+    {
+      "key": "consumer_url",
+      "value": "http://localhost:3002"
+    }
+  ],
+  "item": [
+    {
+      "name": "Producer Service",
+      "item": [
+        {
+          "name": "Create Product Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_type\": \"ProductCreated\",\n  \"product_id\": \"P101\",\n  \"payload\": {\n    \"name\": \"Laptop\",\n    \"description\": \"Gaming Laptop\",\n    \"price\": 70000,\n    \"stock\": 20\n  }\n}"
+            },
+            "url": {
+              "raw": "{{producer_url}}/api/products/events",
+              "host": ["{{producer_url}}"],
+              "path": ["api", "products", "events"]
+            },
+            "description": "Creates a new product by publishing a ProductCreated event to RabbitMQ."
+          }
+        },
+        {
+          "name": "Update Product Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_type\": \"ProductUpdated\",\n  \"product_id\": \"P101\",\n  \"payload\": {\n    \"price\": 65000,\n    \"stock\": 15\n  }\n}"
+            },
+            "url": {
+              "raw": "{{producer_url}}/api/products/events",
+              "host": ["{{producer_url}}"],
+              "path": ["api", "products", "events"]
+            },
+            "description": "Updates an existing product by publishing a ProductUpdated event."
+          }
+        },
+        {
+          "name": "Delete Product Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_type\": \"ProductDeleted\",\n  \"product_id\": \"P101\",\n  \"payload\": {}\n}"
+            },
+            "url": {
+              "raw": "{{producer_url}}/api/products/events",
+              "host": ["{{producer_url}}"],
+              "path": ["api", "products", "events"]
+            },
+            "description": "Logically deletes a product by publishing a ProductDeleted event."
+          }
+        },
+        {
+          "name": "Producer Health Check",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{producer_url}}/api/health",
+              "host": ["{{producer_url}}"],
+              "path": ["api", "health"]
+            },
+            "description": "Checks the health status of the Producer service."
+          }
+        },
+        {
+          "name": "Producer Metrics",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{producer_url}}/api/metrics",
+              "host": ["{{producer_url}}"],
+              "path": ["api", "metrics"]
+            },
+            "description": "Retrieves operational metrics from the Producer service."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consumer Service",
+      "item": [
+        {
+          "name": "Search Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{consumer_url}}/api/products/search?q=laptop",
+              "host": ["{{consumer_url}}"],
+              "path": ["api", "products", "search"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "laptop"
+                }
+              ]
+            },
+            "description": "Searches products by name or description in the in-memory index."
+          }
+        },
+        {
+          "name": "Search Products — Gaming",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{consumer_url}}/api/products/search?q=gaming",
+              "host": ["{{consumer_url}}"],
+              "path": ["api", "products", "search"],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "gaming"
+                }
+              ]
+            },
+            "description": "Search for gaming products."
+          }
+        },
+        {
+          "name": "Consumer Health Check",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{consumer_url}}/api/health",
+              "host": ["{{consumer_url}}"],
+              "path": ["api", "health"]
+            },
+            "description": "Checks the health status of the Consumer service."
+          }
+        },
+        {
+          "name": "Consumer Metrics",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{consumer_url}}/api/metrics",
+              "host": ["{{consumer_url}}"],
+              "path": ["api", "metrics"]
+            },
+            "description": "Retrieves operational metrics from the Consumer service."
+          }
+        }
+      ]
+    }
+  ]
+}
