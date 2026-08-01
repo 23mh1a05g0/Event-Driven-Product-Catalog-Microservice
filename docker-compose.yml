@@ -1,0 +1,142 @@
+services:
+  # ===========================================================
+  # RabbitMQ Message Broker
+  # ===========================================================
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: product-catalog-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - catalog-network
+    restart: unless-stopped
+
+  # ===========================================================
+  # MySQL Database
+  # ===========================================================
+  mysql:
+    image: mysql:8.0
+    container_name: product-catalog-mysql
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_secret_2024}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-product_catalog}
+      MYSQL_USER: ${MYSQL_USER:-catalog_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-catalog_secret_2024}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_secret_2024}"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - catalog-network
+    restart: unless-stopped
+
+  # ===========================================================
+  # Producer Service
+  # ===========================================================
+  producer:
+    build:
+      context: ./producer-service
+      dockerfile: Dockerfile
+    container_name: product-catalog-producer
+    ports:
+      - "${PRODUCER_PORT:-3001}:3001"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3001
+      HOST: 0.0.0.0
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-product_exchange}
+      RABBITMQ_ROUTING_KEY: ${RABBITMQ_ROUTING_KEY:-product_routing_key}
+      RABBITMQ_QUEUE: ${RABBITMQ_QUEUE:-product_queue}
+      RABBITMQ_DLX: ${RABBITMQ_DLX:-product_dlx}
+      RABBITMQ_DLQ: ${RABBITMQ_DLQ:-product_dlq}
+      RABBITMQ_RECONNECT_INTERVAL: ${RABBITMQ_RECONNECT_INTERVAL:-5000}
+      RABBITMQ_MAX_RECONNECT_ATTEMPTS: ${RABBITMQ_MAX_RECONNECT_ATTEMPTS:-50}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-900000}
+      RATE_LIMIT_MAX_REQUESTS: ${RATE_LIMIT_MAX_REQUESTS:-100}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - catalog-network
+    restart: unless-stopped
+
+  # ===========================================================
+  # Consumer Service
+  # ===========================================================
+  consumer:
+    build:
+      context: ./consumer-service
+      dockerfile: Dockerfile
+    container_name: product-catalog-consumer
+    ports:
+      - "${CONSUMER_PORT:-3002}:3002"
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3002
+      HOST: 0.0.0.0
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
+      RABBITMQ_EXCHANGE: ${RABBITMQ_EXCHANGE:-product_exchange}
+      RABBITMQ_ROUTING_KEY: ${RABBITMQ_ROUTING_KEY:-product_routing_key}
+      RABBITMQ_QUEUE: ${RABBITMQ_QUEUE:-product_queue}
+      RABBITMQ_DLX: ${RABBITMQ_DLX:-product_dlx}
+      RABBITMQ_DLQ: ${RABBITMQ_DLQ:-product_dlq}
+      RABBITMQ_PREFETCH: ${RABBITMQ_PREFETCH:-1}
+      RABBITMQ_RECONNECT_INTERVAL: ${RABBITMQ_RECONNECT_INTERVAL:-5000}
+      RABBITMQ_MAX_RECONNECT_ATTEMPTS: ${RABBITMQ_MAX_RECONNECT_ATTEMPTS:-50}
+      MYSQL_HOST: ${MYSQL_HOST:-mysql}
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      MYSQL_USER: ${MYSQL_USER:-catalog_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-catalog_secret_2024}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-product_catalog}
+      MYSQL_POOL_MIN: ${MYSQL_POOL_MIN:-2}
+      MYSQL_POOL_MAX: ${MYSQL_POOL_MAX:-10}
+      MYSQL_POOL_IDLE: ${MYSQL_POOL_IDLE:-10000}
+      MYSQL_POOL_ACQUIRE: ${MYSQL_POOL_ACQUIRE:-30000}
+      RETRY_ATTEMPTS: ${RETRY_ATTEMPTS:-3}
+      RETRY_BASE_DELAY: ${RETRY_BASE_DELAY:-1000}
+      RETRY_MAX_DELAY: ${RETRY_MAX_DELAY:-10000}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    networks:
+      - catalog-network
+    restart: unless-stopped
+
+# ===========================================================
+# Volumes
+# ===========================================================
+volumes:
+  rabbitmq_data:
+    driver: local
+  mysql_data:
+    driver: local
+
+# ===========================================================
+# Networks
+# ===========================================================
+networks:
+  catalog-network:
+    driver: bridge
