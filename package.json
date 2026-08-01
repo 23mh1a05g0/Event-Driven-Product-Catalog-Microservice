@@ -1,0 +1,24 @@
+{
+  "name": "event-driven-product-catalog-microservice",
+  "version": "1.0.0",
+  "description": "Production-ready, enterprise-level Event-Driven Product Catalog Microservice using Node.js, Express, RabbitMQ, and MySQL",
+  "private": true,
+  "scripts": {
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down -v",
+    "test:producer": "cd producer-service && npm test",
+    "test:consumer": "cd consumer-service && npm test",
+    "test:all": "npm run test:producer && npm run test:consumer"
+  },
+  "keywords": [
+    "event-driven",
+    "rabbitmq",
+    "mysql",
+    "clean-architecture",
+    "microservices",
+    "express",
+    "nodejs"
+  ],
+  "author": "Enterprise Team",
+  "license": "MIT"
+}
